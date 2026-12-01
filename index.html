@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AgriConnect AI — Direct Farmer-to-Market Trading &amp; Live Bidding</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>🌱</span>
+      <span>AgriConnect AI</span>
+      <span class="tag live" id="wsBadge">Live WS</span>
+    </div>
+    <div class="header-actions">
+      <button class="alt" onclick="toggleTheme()" id="themeBtn" title="Toggle Dark/Light Theme">🌙 Dark</button>
+      <button class="alt" onclick="showNotifications()">🔔 Alerts (<span id="notifCount">2</span>)</button>
+      <select id="role" onchange="roleChange()" style="width:auto">
+        <option value="Farmer">Farmer</option>
+        <option value="Buyer">Buyer</option>
+        <option value="Admin">Admin</option>
+      </select>
+      <button onclick="go('profile')">OTP Login / Profile</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside>
+      <button class="active" onclick="go('home')">⌂ Overview</button>
+      <button onclick="go('market')">🧺 Marketplace</button>
+      <button onclick="go('list')">＋ List Produce</button>
+      <button onclick="go('bids')">⇅ Live Bidding</button>
+      <button onclick="go('intel')">📊 Market Intelligence</button>
+      <button onclick="go('assistant')">🤖 Krishi AI &amp; Voice</button>
+      <button onclick="go('rewards')">⭐ Rewards &amp; Credits</button>
+      <button onclick="go('equipment')">🚜 Tools &amp; Equipment</button>
+      <button onclick="go('wallet')">💳 Buyer Wallet</button>
+      <button onclick="go('transactions')">🧾 Transactions &amp; Invoices</button>
+      <button onclick="go('admin')">⚙️ Admin Dashboard</button>
+    </aside>
+
+    <main>
+      <!-- OVERVIEW -->
+      <section id="home" class="page show">
+        <div class="hero">
+          <div>
+            <small style="color:#c6e99b;font-weight:700">YOUR HARVEST. YOUR PRICE. 100% FREE FOR FARMERS.</small>
+            <h1>Take your crops straight to the market with live AI bidding.</h1>
+            <p>Connect directly with verified buyers, compare real-time competitive bids, get AI crop grading &amp; market intelligence, and speak in 22 Indian languages.</p>
+            <div class="row" style="max-width:460px;margin-top:14px">
+              <button style="background:#c3e88b;color:#123823" onclick="go('list')">＋ List Your Produce</button>
+              <button class="alt" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.3)" onclick="runMandatoryDemo()">▶ Run 800kg Tomato Demo</button>
+            </div>
+          </div>
+          <div class="hero-3d">
+            <div class="hero-card-3d">
+              <div style="font-size:48px">🌾🚜🍅</div>
+              <h3 style="margin:6px 0;color:#fff">Direct Mandi Pulse</h3>
+              <small style="color:#d6eedb">Live WebSocket Bidding &amp; AI Grading</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="notice" id="weatherBanner">
+          ☀️ <strong>Weather Alert (Demo):</strong> Clear skies in Shivamogga &amp; Davanagere for 48 hrs — ideal for tomato &amp; onion harvesting.
+        </div>
+
+        <h2>Welcome, <span id="hello">Farmer</span> 👋</h2>
+        <div class="stats">
+          <div class="card stat">Active Listings<strong id="nListings">0</strong><small>Available produce</small></div>
+          <div class="card stat">Pending Bids<strong id="nBids">0</strong><small>Buyer competition</small></div>
+          <div class="card stat">Highest Active Bid<strong id="best">₹0</strong><small>Per quintal</small></div>
+          <div class="card stat">Reward Points<strong id="pts">0</strong><small>Loyalty credits (non-cash)</small></div>
+        </div>
+
+        <div class="grid two">
+          <div class="card">
+            <h3>Featured Produce</h3>
+            <div class="cropgrid" id="featured"></div>
+          </div>
+          <div class="card">
+            <h3>Market Pulse <span class="tag demo">Illustrative Demo Data</span></h3>
+            <p>Tomato <b>₹2,650/qtl ↗</b> • Demand: High</p>
+            <p>Onion <b>₹2,250/qtl →</b> • Demand: High</p>
+            <p>Rice <b>₹3,350/qtl ↗</b> • Demand: Very High</p>
+            <div class="notice">Illustrative demo prices only. Verify local Agmarknet / eNAM mandi prices before trading.</div>
+            <button class="alt" onclick="go('intel')">Open Market Intelligence →</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MARKETPLACE -->
+      <section id="market" class="page">
+        <h2>Direct Farmer-to-Buyer Marketplace</h2>
+        <p class="muted">Search and filter produce by crop, quality, or location. Message farmers directly.</p>
+        <div class="row" style="margin-bottom:14px">
+          <input id="search" placeholder="Search crop or location…" oninput="drawCrops()" />
+          <select id="filterQuality" onchange="drawCrops()" style="max-width:180px">
+            <option value="">All Qualities</option>
+            <option>Premium</option>
+            <option>Grade A</option>
+            <option>Grade B</option>
+            <option>Standard</option>
+          </select>
+          <button class="alt" onclick="toggleQRScanner()" style="max-width:160px">📷 Scan Crop QR</button>
+        </div>
+        <div id="qrScannerBox" class="card" style="display:none;border:2px solid var(--g)">
+          <h3>Buyer QR Scanner</h3>
+          <p class="muted">Paste a scanned QR URL or token (e.g. <code>/crop/...</code>) to view verified crop details:</p>
+          <div class="row">
+            <input id="qrScanInput" placeholder="Enter QR token or URL…" />
+            <button onclick="scanQRToken()" style="max-width:150px">View Crop</button>
+          </div>
+          <div id="qrScanResult" style="margin-top:12px"></div>
+        </div>
+        <div class="cropgrid" id="allCrops"></div>
+
+        <div class="card" style="margin-top:18px">
+          <h3>Direct Farmer–Buyer Communication</h3>
+          <div class="chat" id="directChat" style="height:180px"></div>
+          <div class="row">
+            <input id="directMsgInput" placeholder="Message farmer or buyer about a listing…" onkeydown="if(event.key==='Enter')sendDirectMsg()" />
+            <button onclick="sendDirectMsg()" style="max-width:140px">Send</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- LIST PRODUCE -->
+      <section id="list" class="page">
+        <h2>List Your Agricultural Produce</h2>
+        <div class="notice">Farmer registration and produce listing are <strong>100% free</strong>. Earn +10 loyalty points per listing.</div>
+        <div class="card">
+          <form id="cropForm">
+            <div class="formgrid">
+              <div class="field"><label>Crop</label>
+                <select name="crop" id="cropSelect">
+                  <option>Tomato</option><option>Onion</option><option>Rice</option><option>Wheat</option>
+                  <option>Cotton</option><option>Sugarcane</option><option>Maize</option><option>Potato</option>
+                </select>
+              </div>
+              <div class="field"><label>Quantity (kg)</label><input name="qty" type="number" min="1" required placeholder="e.g. 800" /></div>
+              <div class="field"><label>Quality Grade</label>
+                <select name="quality" id="qualitySelect">
+                  <option>Premium</option><option>Grade A</option><option>Grade B</option><option>Standard</option>
+                </select>
+              </div>
+              <div class="field"><label>Expected Price (₹/quintal)</label><input name="price" type="number" min="1" required placeholder="e.g. 2400" /></div>
+              <div class="field"><label>Harvest Date</label><input name="harvest_date" type="date" /></div>
+              <div class="field"><label>Farm Location</label><input name="location" placeholder="Village, District" required /></div>
+              <div class="field"><label>Crop Variety</label><input name="variety" placeholder="e.g. Hybrid / Sona Masoori" value="Local Hybrid" /></div>
+              <div class="field"><label>Farming Method</label>
+                <select name="farming_method"><option>Traditional</option><option>Organic</option><option>Natural / Zero-Budget</option><option>Hydroponic</option></select>
+              </div>
+            </div>
+            <div class="field">
+              <label>Upload Crop Image (for AI Quality Detection)</label>
+              <input type="file" id="cropImageInput" accept="image/*" onchange="runQualityCheck()" />
+              <div id="aiQualityResult" class="notice" style="display:none"></div>
+            </div>
+            <div class="field"><label>Product Details</label><textarea name="details" placeholder="Packaging, variety, pickup availability…"></textarea></div>
+            <button type="submit">Publish Free Listing</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- LIVE BIDDING -->
+      <section id="bids" class="page">
+        <h2>Stock-Market-Style Live Bidding <span class="tag live">Real-Time WebSocket</span></h2>
+        <p class="muted">Multiple buyers compete in real time. Farmers compare prices, delivery terms, and accept or reject.</p>
+        <div class="card tablewrap">
+          <table>
+            <thead>
+              <tr><th>Crop</th><th>Buyer</th><th>Qty</th><th>Bid / qtl</th><th>Delivery</th><th>Status / Decision</th></tr>
+            </thead>
+            <tbody id="bidRows"></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Place a Competitive Buyer Bid</h3>
+          <form id="bidForm">
+            <div class="formgrid">
+              <div class="field"><label>Open Listing</label><select name="crop_id" id="bidCrop"></select></div>
+              <div class="field"><label>Buyer Name</label><input name="buyer_name" required placeholder="e.g. FreshMart Wholesale" /></div>
+              <div class="field"><label>Bid Price (₹/qtl)</label><input name="amount" type="number" min="1" required placeholder="e.g. 2600" /></div>
+              <div class="field"><label>Delivery Terms</label><input name="delivery" placeholder="Farm pickup / Mandi delivery" /></div>
+            </div>
+            <button type="submit">Submit Live Bid</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- MARKET INTELLIGENCE -->
+      <section id="intel" class="page">
+        <h2>AI Market Intelligence &amp; Transport Calculator <span class="tag demo" id="intelSourceBadge">Checking…</span></h2>
+        <p class="muted" id="intelMeta">Reporting Date: — • Last Updated: —</p>
+        <div id="intelWarning" class="notice" style="display:none;border-left-color:#c93b3b;background:#fff4e5;color:#7a3e00"></div>
+        <div class="card">
+          <div class="formgrid">
+            <div class="field"><label>Select Crop</label>
+              <select id="intelCrop" onchange="loadMarketIntel()">
+                <option>Tomato</option><option>Onion</option><option>Rice</option><option>Wheat</option><option>Cotton</option>
+              </select>
+            </div>
+            <div class="field"><label>Quantity (kg) for Net Profit</label><input id="intelQty" type="number" value="800" min="50" onchange="loadMarketIntel()" /></div>
+          </div>
+          <div id="advice" class="notice"></div>
+        </div>
+        <div class="grid two">
+          <div class="card">
+            <h3>Mandi Price Comparison (Min / Modal / Max ₹/qtl)</h3>
+            <div class="chart-box"><canvas id="mandiChart"></canvas></div>
+          </div>
+          <div class="card">
+            <h3 id="forecastTitle">Price History &amp; AI 7-Day Forecast <span class="tag demo" id="forecastConfBadge">Confidence: —</span></h3>
+            <div class="chart-box"><canvas id="forecastChart"></canvas></div>
+          </div>
+        </div>
+        <div class="card tablewrap">
+          <div class="row" style="justify-content:space-between;margin-bottom:10px">
+            <h3 style="margin:0">Mandi Prices (₹/qtl &amp; ₹/kg) &amp; Transport-Adjusted Net Profit</h3>
+            <button class="alt" onclick="exportMandiCSV()" style="max-width:160px">⬇ Export CSV</button>
+          </div>
+          <table>
+            <thead><tr><th>Mandi</th><th>Min (₹/qtl)</th><th>Max (₹/qtl)</th><th>Modal (₹/qtl &amp; ₹/kg)</th><th>Distance</th><th>Transport</th><th>Est. Net Profit</th></tr></thead>
+            <tbody id="mandiTable"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- KRISHI AI & MULTILINGUAL VOICE -->
+      <section id="assistant" class="page">
+        <h2>Krishi AI &amp; Multilingual Voice Assistant</h2>
+        <p class="muted">Supports all 22 scheduled Indian languages with microphone input and voice responses.</p>
+        <div class="card">
+          <div class="field">
+            <label>Select Language (22 Scheduled Indian Languages)</label>
+            <select id="lang">
+              <option value="en-IN">English</option><option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+              <option value="hi-IN">हिन्दी (Hindi)</option><option value="ta-IN">தமிழ் (Tamil)</option>
+              <option value="te-IN">తెలుగు (Telugu)</option><option value="ml-IN">മലയാളം (Malayalam)</option>
+              <option value="mr-IN">मराठी (Marathi)</option><option value="bn-IN">বাংলা (Bengali)</option>
+              <option value="gu-IN">ગુજરાતી (Gujarati)</option><option value="pa-IN">ਪੰਜਾਬੀ (Punjabi)</option>
+              <option value="or-IN">ଓଡ଼ିଆ (Odia)</option><option value="as-IN">অসমীয়া (Assamese)</option>
+              <option value="ur-IN">اردو (Urdu)</option><option value="sa-IN">संस्कृतम् (Sanskrit)</option>
+              <option value="sd-IN">سنڌي (Sindhi)</option><option value="ne-IN">नेपाली (Nepali)</option>
+              <option value="kok-IN">कोंकणी (Konkani)</option><option value="doi-IN">डोगरी (Dogri)</option>
+              <option value="mni-IN">মৈতৈলোন্ (Manipuri)</option><option value="brx-IN">बर' (Bodo)</option>
+              <option value="sat-IN">ᱥᱟᱱᱛᱟᱲᱤ (Santali)</option><option value="ks-IN">कॉशुर (Kashmiri)</option>
+              <option value="mai-IN">मैथिली (Maithili)</option>
+            </select>
+          </div>
+          <div class="chat" id="chat">
+            <div class="bubble">Namaste! I am Krishi AI. Ask me about tomato prices, best mandis, live bids, weather alerts, or how to list crops.</div>
+          </div>
+          <div class="row">
+            <input id="question" placeholder="Ask Krishi AI…" onkeydown="if(event.key==='Enter')ask()" />
+            <button onclick="ask()" style="max-width:110px">Send</button>
+            <button class="alt" onclick="speak()" style="max-width:110px">🎙️ Mic</button>
+          </div>
+          <small id="voiceStatus">Click 🎙️ Mic to speak (Chrome/Edge supported). Responses are spoken aloud automatically.</small>
+        </div>
+      </section>
+
+      <!-- REWARDS -->
+      <section id="rewards" class="page">
+        <h2>Farmer Rewards &amp; Loyalty Credits</h2>
+        <div class="wallet">
+          <small style="color:#d7f2df">AVAILABLE LOYALTY POINTS</small>
+          <strong id="rewardBalance">0 pts</strong>
+          <p>Points are platform loyalty credits, not cash or loans.</p>
+        </div>
+        <div class="grid two" style="margin-top:16px">
+          <div class="card">
+            <h3>Points History</h3>
+            <div id="pointsHistory"></div>
+          </div>
+          <div class="card">
+            <h3>Redeem Offers</h3>
+            <div id="redeems"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- EQUIPMENT MARKETPLACE -->
+      <section id="equipment" class="page">
+        <h2>Agricultural Tools &amp; Equipment Marketplace</h2>
+        <p class="muted">Company-sponsored farmer discounts and loyalty-point redemptions.</p>
+        <div class="cropgrid" id="tools"></div>
+        <div class="card" style="margin-top:16px">
+          <h3>Equipment Order Tracking</h3>
+          <div id="equipmentOrders">No equipment orders yet.</div>
+        </div>
+      </section>
+
+      <!-- BUYER WALLET -->
+      <section id="wallet" class="page">
+        <h2>Buyer Prepaid Wallet <span class="tag demo">Simulated Sandbox</span></h2>
+        <div class="grid two">
+          <div class="wallet">
+            <small style="color:#d7f2df">BUYER DEMO BALANCE</small>
+            <strong id="walletBal">₹0</strong>
+            <p>Wallet funding is optional until a purchase is initiated.</p>
+          </div>
+          <div class="card">
+            <h3>Add Funds (Simulated Payment Flow)</h3>
+            <form id="fundForm">
+              <div class="field"><label>Amount (₹)</label><input name="amount" type="number" min="100" required placeholder="e.g. 2500" /></div>
+              <button type="submit">Simulate Adding Funds</button>
+            </form>
+            <small>No real payment is processed in this sandbox.</small>
+          </div>
+        </div>
+        <div class="card">
+          <h3>Wallet Transaction History &amp; Digital Receipts</h3>
+          <div id="walletHistory"></div>
+        </div>
+      </section>
+
+      <!-- PROFILE & OTP -->
+      <section id="profile" class="page">
+        <h2>Farmer / Buyer OTP Registration &amp; Profile</h2>
+        <div class="grid two">
+          <div class="card">
+            <h3>Step 1: Mobile OTP Login (Demo OTP: 123456)</h3>
+            <div class="formgrid">
+              <div class="field"><label>Mobile Number</label><input id="otpPhone" placeholder="10-digit mobile" value="9876543210" /></div>
+              <div class="field"><label>Role</label><select id="otpRole"><option>Farmer</option><option>Buyer</option></select></div>
+            </div>
+            <div class="row">
+              <button class="alt" onclick="requestOTP()">Send OTP</button>
+              <input id="otpCode" placeholder="Enter OTP (123456)" />
+              <button onclick="verifyOTP()">Verify OTP</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Step 2: Digital Profile (+20 pts)</h3>
+            <form id="profileForm">
+              <div class="formgrid">
+                <div class="field"><label>Full Name</label><input name="name" id="name" required /></div>
+                <div class="field"><label>Mobile</label><input name="phone" id="phone" required /></div>
+                <div class="field"><label>Location</label><input name="location" id="location" placeholder="Village, District" /></div>
+                <div class="field"><label>Preferred Language</label>
+                  <select name="language" id="profileLang">
+                    <option>Kannada</option><option>English</option><option>Hindi</option><option>Tamil</option><option>Telugu</option><option>Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="field"><label>Crops / Business Details</label><input name="crops_info" id="cropsInfo" placeholder="Tomato, Rice…" /></div>
+              <button type="submit">Save Profile</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- TRANSACTIONS & INVOICES -->
+      <section id="transactions" class="page">
+        <h2>Transactions &amp; Automated Invoices <span class="tag live">JNNCE Challenge Module</span></h2>
+        <div class="row" style="max-width:520px;margin-bottom:14px">
+          <button class="alt" onclick="switchTxTab('invoices')">1. Invoice Management</button>
+          <button class="alt" onclick="switchTxTab('history')">2. Transaction History</button>
+          <button class="alt" onclick="switchTxTab('reports')">3. Financial Reports</button>
+        </div>
+
+        <!-- TAB 1: INVOICE MANAGEMENT -->
+        <div id="txTab_invoices" class="tx-tab">
+          <div class="row" style="margin-bottom:12px">
+            <input id="invSearch" placeholder="Search invoice #, transaction ref, crop, farmer, buyer…" oninput="drawInvoices()" />
+          </div>
+          <div class="card tablewrap">
+            <table>
+              <thead><tr><th>Invoice #</th><th>Tx Ref</th><th>Crop</th><th>Qty</th><th>Total Payable</th><th>Payment</th><th>Actions</th></tr></thead>
+              <tbody id="invoiceRows"></tbody>
+            </table>
+          </div>
+          <div id="invoicePreviewCard" class="card" style="display:none;border:2px solid var(--g)">
+            <div id="invoicePrintArea"></div>
+            <div class="row" style="max-width:420px;margin-top:14px">
+              <button onclick="printInvoice()">🖨️ Print / Download PDF</button>
+              <button class="alt" onclick="$('invoicePreviewCard').style.display='none'">Close Preview</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: TRANSACTION HISTORY -->
+        <div id="txTab_history" class="tx-tab" style="display:none">
+          <div class="stats">
+            <div class="card stat">Completed Deals<strong id="txCount">0</strong><small>Recorded on platform</small></div>
+            <div class="card stat">Total Trade Volume<strong id="txVolume">₹0</strong><small>Gross farmer revenue</small></div>
+            <div class="card stat">Est. Middleman Savings<strong id="txSavings">₹0</strong><small>~12% direct-trade gain</small></div>
+            <div class="card stat">Loyalty Earned<strong id="txPoints">0 pts</strong><small>From completed sales</small></div>
+          </div>
+          <div class="card tablewrap">
+            <table>
+              <thead><tr><th>Ref</th><th>Crop</th><th>Farmer</th><th>Buyer</th><th>Qty</th><th>Price/qtl</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody id="transactionsList"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- TAB 3: FINANCIAL REPORTS -->
+        <div id="txTab_reports" class="tx-tab" style="display:none">
+          <div class="card">
+            <div class="formgrid">
+              <div class="field"><label>Report Period</label>
+                <select id="reportPeriod" onchange="loadFinancialReport()">
+                  <option value="daily">Daily Report</option>
+                  <option value="weekly">Weekly Report</option>
+                  <option value="monthly" selected>Monthly Report</option>
+                </select>
+              </div>
+              <div class="field"><label>Custom Date Range (Optional)</label>
+                <div class="row"><input type="date" id="repStart" /><input type="date" id="repEnd" /><button class="alt" onclick="loadFinancialReport()">Filter</button></div>
+              </div>
+            </div>
+            <div class="row" style="max-width:380px;margin-top:10px">
+              <button onclick="exportReportCSV()">⬇ Export CSV Report</button>
+              <button class="alt" onclick="window.print()">🖨️ Print / PDF Report</button>
+            </div>
+          </div>
+          <div class="stats" id="reportStats"></div>
+          <div class="card tablewrap">
+            <h3>Report Breakdown</h3>
+            <table>
+              <thead><tr><th>Invoice #</th><th>Date</th><th>Crop</th><th>Qty (kg)</th><th>Gross</th><th>Transport</th><th>Total</th><th>Status</th></tr></thead>
+              <tbody id="reportRows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ADMIN DASHBOARD -->
+      <section id="admin" class="page">
+        <h2>Admin Operations &amp; Financial Dashboard</h2>
+        <div class="stats">
+          <div class="card stat">Total Transactions<strong id="adminTx">0</strong></div>
+          <div class="card stat">Total Invoices<strong id="adminInv">0</strong></div>
+          <div class="card stat">Paid Invoices<strong id="adminPaid">0</strong></div>
+          <div class="card stat">Pending / Failed<strong id="adminPending">0</strong></div>
+        </div>
+        <div class="stats">
+          <div class="card stat">Total Sales Value<strong id="adminSales">₹0</strong></div>
+          <div class="card stat">Registered Users<strong id="adminUsers">0</strong></div>
+          <div class="card stat">Total Listings<strong id="adminCrops">0</strong></div>
+          <div class="card stat">Total Bids<strong id="adminBids">0</strong></div>
+        </div>
+        <div class="grid two">
+          <div class="card">
+            <h3>Crop-Wise Sales Analytics (₹)</h3>
+            <div class="chart-box"><canvas id="adminCropChart"></canvas></div>
+          </div>
+          <div class="card">
+            <h3>Manage Crop Listings</h3>
+            <div id="adminRows"></div>
+          </div>
+        </div>
+      </section>
+
+      <footer style="text-align:center;color:var(--muted);padding:24px">
+        AgriConnect AI • Farmer-First Direct Trading &amp; Live Bidding Platform
+      </footer>
+    </main>
+  </div>
+
+  <div id="qrModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:200;align-items:center;justify-content:center;padding:16px">
+    <div class="card" style="max-width:420px;width:100%;text-align:center">
+      <h3 id="qrModalTitle">Crop QR Code</h3>
+      <p class="muted" id="qrModalMeta"></p>
+      <div id="qrCodeBox" style="display:flex;justify-content:center;padding:14px;background:#fff;border-radius:12px;margin:10px auto;width:fit-content"></div>
+      <div class="row" style="margin-top:12px;flex-wrap:wrap">
+        <button onclick="downloadQRPng()">⬇ PNG</button>
+        <button class="alt" onclick="printQR()">🖨️ Print / PDF</button>
+        <a id="qrPublicLink" href="#" target="_blank" style="flex:1"><button class="alt" style="width:100%">Open Page</button></a>
+      </div>
+      <button class="alt" style="width:100%;margin-top:10px" onclick="$('qrModal').style.display='none'">Close</button>
+    </div>
+  </div>
+  <div class="toast" id="toast"></div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
